@@ -1,0 +1,12 @@
+clickhouse:
+  url: "http://localhost:8123"
+  database: "kbffa"
+  user: "default"
+  password: ""
+
+# top line of the top-10 hologram
+leaderboard:
+  world: "world"
+  x: -885.5
+  y: 40
+  z: 128.5

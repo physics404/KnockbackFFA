@@ -1,0 +1,60 @@
+package fr.physxlab.knockbackFFA.kits;
+
+import fr.physxlab.knockbackFFA.listeners.BlockListener;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+
+/** The single KnockbackFFA kit, given on join and on every respawn. */
+public final class Kit implements Listener {
+
+    public static void give(Player player) {
+        PlayerInventory inv = player.getInventory();
+        inv.clear();
+        inv.setArmorContents(null);
+        inv.setItem(0, item(Material.STICK, "Knockback Stick", Enchantment.KNOCKBACK, 2));
+        ItemStack bow = item(Material.BOW, "Arc", Enchantment.ARROW_KNOCKBACK, 2);
+        bow.addEnchantment(Enchantment.ARROW_INFINITE, 1);
+        inv.setItem(1, bow);
+        inv.setItem(2, new ItemStack(BlockListener.BLOCK, 64));
+        inv.setItem(8, new ItemStack(Material.ARROW));
+        player.updateInventory();
+    }
+
+    private static ItemStack item(Material type, String name, Enchantment ench, int level) {
+        ItemStack item = new ItemStack(type);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(ChatColor.GOLD + name);
+        meta.spigot().setUnbreakable(true);
+        item.setItemMeta(meta);
+        // unsafe: Knockback II is not a vanilla enchant for sticks
+        item.addUnsafeEnchantment(ench, level);
+        return item;
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        give(e.getPlayer());
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        give(e.getPlayer());
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        // no kit items on the ground to farm
+        e.getDrops().clear();
+        e.setDroppedExp(0);
+    }
+}

@@ -1,0 +1,14 @@
+name: KnockbackFFA
+version: '${version}'
+
+main: fr.physxlab.knockbackFFA.KnockbackFFA
+load: POSTWORLD
+depend: [HolographicDisplays]
+
+commands:
+  setleaderboard:
+    description: Place the leaderboard hologram at your position
+    permission: knockbackffa.admin
+permissions:
+  knockbackffa.admin:
+    default: op

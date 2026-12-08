@@ -1,0 +1,70 @@
+package fr.physxlab.knockbackFFA;
+
+import fr.physxlab.knockbackFFA.kits.Kit;
+import fr.physxlab.knockbackFFA.listeners.BlockListener;
+import fr.physxlab.knockbackFFA.listeners.PlayerInteractListener;
+import fr.physxlab.knockbackFFA.stats.Leaderboard;
+import fr.physxlab.knockbackFFA.stats.StatsDatabase;
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.logging.Level;
+
+public final class KnockbackFFA extends JavaPlugin {
+
+    private StatsDatabase stats;
+    private final BlockListener blocks = new BlockListener();
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        try {
+            stats = new StatsDatabase(getConfig().getConfigurationSection("clickhouse"));
+        } catch (Exception e) {
+            getLogger().log(Level.SEVERE, "ClickHouse unreachable, disabling plugin", e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        // after the try: the listener needs a connected stats instance
+        getServer().getPluginManager().registerEvents(new PlayerInteractListener(stats), this);
+        getServer().getPluginManager().registerEvents(new Kit(), this);
+        getServer().getPluginManager().registerEvents(blocks, this);
+
+        ConfigurationSection lb = getConfig().getConfigurationSection("leaderboard");
+        World world = getServer().getWorld(lb.getString("world"));
+        if (world == null) getLogger().warning("Leaderboard world '" + lb.getString("world") + "' not found, use /setleaderboard");
+        Leaderboard leaderboard = new Leaderboard(this, stats,
+                world == null ? null : new Location(world, lb.getDouble("x"), lb.getDouble("y"), lb.getDouble("z")));
+
+        getCommand("setleaderboard").setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player)) {
+                sender.sendMessage("Commande réservée aux joueurs.");
+                return true;
+            }
+            // top line 3 blocks above the feet so the 11 lines end near the ground
+            Location at = ((Player) sender).getLocation().add(0, 3, 0);
+            leaderboard.move(at);
+            lb.set("world", at.getWorld().getName());
+            lb.set("x", at.getX());
+            lb.set("y", at.getY());
+            lb.set("z", at.getZ());
+            saveConfig();
+            sender.sendMessage(ChatColor.GREEN + "Classement déplacé ici.");
+            return true;
+        });
+    }
+
+    @Override
+    public void onDisable() {
+        blocks.clear();
+        if (stats != null) stats.close();
+    }
+
+    public StatsDatabase getStats() {
+        return stats;
+    }
+}

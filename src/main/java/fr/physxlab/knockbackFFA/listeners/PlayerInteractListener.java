@@ -1,0 +1,102 @@
+package fr.physxlab.knockbackFFA.listeners;
+
+import fr.physxlab.knockbackFFA.KnockbackFFA;
+import fr.physxlab.knockbackFFA.stats.Sidebar;
+import fr.physxlab.knockbackFFA.stats.StatsDatabase;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.spigotmc.event.player.PlayerSpawnLocationEvent;
+
+public class PlayerInteractListener implements Listener {
+
+    StatsDatabase stats;
+    public PlayerInteractListener(StatsDatabase stats) {
+        this.stats = stats;
+    }
+
+    private static final double SPAWN_RADIUS = 10;
+
+    private static Location spawn(World world) {
+        return new Location(world, -885, 37, 132);
+    }
+
+    /** Safe zone: within SPAWN_RADIUS blocks of spawn horizontally, at spawn height or above. */
+    static boolean isProtected(Location loc) {
+        Location s = spawn(loc.getWorld());
+        double dx = loc.getX() - s.getX(), dz = loc.getZ() - s.getZ();
+        return loc.getY() >= s.getY() && dx * dx + dz * dz <= SPAWN_RADIUS * SPAWN_RADIUS;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSpawn(PlayerSpawnLocationEvent event) {
+        event.setSpawnLocation(spawn(event.getSpawnLocation().getWorld()));
+        event.getPlayer().setGameMode(GameMode.SURVIVAL);
+    }
+
+    // teleporting in PlayerDeathEvent is undone by the respawn: set the location here instead
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onRespawn(PlayerRespawnEvent event) {
+        event.setRespawnLocation(spawn(event.getPlayer().getWorld()));
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Sidebar.refresh(stats, event.getPlayer());
+        event.getPlayer().setGameMode(GameMode.SURVIVAL);
+        event.setJoinMessage(null);
+        Bukkit.broadcastMessage("§c§lJOIN " + event.getPlayer().getName() + " §7a rejoint la game");
+    }
+
+    @EventHandler
+    public void onFallDamage(EntityDamageEvent event) {
+        // only falls: cancelling hits too would also cancel their knockback and getKiller()
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player)) return;
+        Entity attacker = event.getDamager();
+        if (attacker instanceof Projectile && ((Projectile) attacker).getShooter() instanceof Entity) {
+            attacker = (Entity) ((Projectile) attacker).getShooter();
+        }
+        event.setDamage(0); // knockback only, nobody dies from hits
+        // no hitting into or out of the safe zone
+        if (isProtected(event.getEntity().getLocation()) || isProtected(attacker.getLocation())) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onVoid(PlayerMoveEvent event) {
+        // setHealth(0) goes through PlayerDeathEvent, so stats, kit and instant respawn still apply
+        if (event.getTo().getY() < 0 && !event.getPlayer().isDead()) event.getPlayer().setHealth(0);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent event) {
+        event.setDeathMessage(null);
+        Player victim = event.getEntity(), killer = victim.getKiller();
+        stats.recordDeath(victim, killer).thenRun(() -> {
+            Sidebar.refresh(stats, victim);
+            if (killer != null) Sidebar.refresh(stats, killer);
+        });
+        // skip the death screen; respawn() is ignored if called during the death event itself, so wait 1 tick
+        Bukkit.getScheduler().runTask(JavaPlugin.getPlugin(KnockbackFFA.class), () -> event.getEntity().spigot().respawn());
+        Bukkit.broadcastMessage("§c§lMORT §f" + victim.getName()
+                + (killer == null ? " §7est mort dans le vide" : " §7a été tué par §f" + killer.getName()));
+    }
+}
