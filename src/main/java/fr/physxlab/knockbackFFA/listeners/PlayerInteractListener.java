@@ -32,7 +32,7 @@ public class PlayerInteractListener implements Listener {
     private static final double SPAWN_RADIUS = 10;
 
     private static Location spawn(World world) {
-        return new Location(world, -885, 37, 132);
+        return new Location(world, -884.5, 37, 132.5);
     }
 
     /** Safe zone: within SPAWN_RADIUS blocks of spawn horizontally, at spawn height or above. */
