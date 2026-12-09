@@ -7,6 +7,13 @@ clickhouse:
 # top line of the top-10 hologram
 leaderboard:
   world: "world"
-  x: -885.5
+  x: 0
   y: 40
-  z: 128.5
+  z: 0
+
+player-spawn:
+  spawn-protection: 10
+  world: "world"
+  x: 0
+  y: 64
+  z: 0
