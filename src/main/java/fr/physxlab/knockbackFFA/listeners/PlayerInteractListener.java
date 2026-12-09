@@ -20,6 +20,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spigotmc.event.player.PlayerSpawnLocationEvent;
@@ -83,6 +84,16 @@ public class PlayerInteractListener implements Listener {
         if (attacker instanceof Projectile && ((Projectile) attacker).getShooter() instanceof Entity) {
             attacker = (Entity) ((Projectile) attacker).getShooter();
         }
+        if (attacker == event.getEntity() && event.getDamager() instanceof Projectile) {
+            // bow boost: vanilla pushes you in a random direction when you are your own attacker,
+            // so launch along the arrow's path instead (about Punch II strength)
+            event.setCancelled(true);
+            event.getDamager().remove();
+            Vector dir = event.getDamager().getVelocity().setY(0);
+            dir = dir.lengthSquared() < 1e-6 ? new Vector() : dir.normalize().multiply(plugin.getConfig().getDouble("player-spawn.threshold"));
+            event.getEntity().setVelocity(dir.setY(plugin.getConfig().getDouble("knockbak.punch-y")));
+            return;
+        }
         event.setDamage(0); // knockback only, nobody dies from hits
         // no hitting into or out of the safe zone
         if (isProtected(event.getEntity().getLocation()) || isProtected(attacker.getLocation())) event.setCancelled(true);
@@ -97,7 +108,8 @@ public class PlayerInteractListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         event.setDeathMessage(null);
-        Player victim = event.getEntity(), killer = victim.getKiller();
+        Player victim = event.getEntity();
+        Player killer = victim.getKiller() == victim ? null : victim.getKiller();
         stats.recordDeath(victim, killer).thenRun(() -> {
             Sidebar.refresh(stats, victim);
             if (killer != null) Sidebar.refresh(stats, killer);

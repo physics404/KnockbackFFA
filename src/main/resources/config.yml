@@ -17,3 +17,7 @@ player-spawn:
   x: 0
   y: 64
   z: 0
+
+knockback:
+  punch-y: 0.5
+  threshold: 1.6
