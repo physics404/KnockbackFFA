@@ -97,7 +97,8 @@ public class PlayerInteractListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
         event.setDeathMessage(null);
-        Player victim = event.getEntity(), killer = victim.getKiller();
+        Player victim = event.getEntity();
+        Player killer = victim.getKiller() == victim ? null : victim.getKiller();
         stats.recordDeath(victim, killer).thenRun(() -> {
             Sidebar.refresh(stats, victim);
             if (killer != null) Sidebar.refresh(stats, killer);
