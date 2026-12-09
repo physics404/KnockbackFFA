@@ -90,8 +90,8 @@ public class PlayerInteractListener implements Listener {
             event.setCancelled(true);
             event.getDamager().remove();
             Vector dir = event.getDamager().getVelocity().setY(0);
-            dir = dir.lengthSquared() < 1e-6 ? new Vector() : dir.normalize().multiply(plugin.getConfig().getDouble("player-spawn.threshold"));
-            event.getEntity().setVelocity(dir.setY(plugin.getConfig().getDouble("knockbak.punch-y")));
+            dir = dir.lengthSquared() < 1e-6 ? new Vector() : dir.normalize().multiply(plugin.getConfig().getDouble("knockback.threshold"));
+            event.getEntity().setVelocity(dir.setY(plugin.getConfig().getDouble("knockback.punch-y")));
             return;
         }
         event.setDamage(0); // knockback only, nobody dies from hits
