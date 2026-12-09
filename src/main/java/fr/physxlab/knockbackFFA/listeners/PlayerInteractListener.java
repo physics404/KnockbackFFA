@@ -20,38 +20,46 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.spigotmc.event.player.PlayerSpawnLocationEvent;
 
 public class PlayerInteractListener implements Listener {
 
+    private static final Logger log = LoggerFactory.getLogger(PlayerInteractListener.class);
+    private static KnockbackFFA plugin;
+    private static double SPAWN_RADIUS;
+
     StatsDatabase stats;
-    public PlayerInteractListener(StatsDatabase stats) {
+    public PlayerInteractListener(KnockbackFFA plugin, StatsDatabase stats) {
+        PlayerInteractListener.plugin = plugin;
+        SPAWN_RADIUS = plugin.getConfig().getDouble("player-spawn.spawn-protection");
         this.stats = stats;
     }
 
-    private static final double SPAWN_RADIUS = 10;
-
-    private static Location spawn(World world) {
-        return new Location(world, -885, 37, 132);
+    private static Location spawn() {
+        String world =  plugin.getConfig().get("player-spawn.world").toString();
+        World worldObj = Bukkit.getWorld(world);
+        return new Location(worldObj, plugin.getConfig().getDouble("player-spawn.x"), plugin.getConfig().getDouble("player-spawn.y"), plugin.getConfig().getDouble("player-spawn.z"));
     }
 
     /** Safe zone: within SPAWN_RADIUS blocks of spawn horizontally, at spawn height or above. */
     static boolean isProtected(Location loc) {
-        Location s = spawn(loc.getWorld());
+        Location s = spawn();
         double dx = loc.getX() - s.getX(), dz = loc.getZ() - s.getZ();
         return loc.getY() >= s.getY() && dx * dx + dz * dz <= SPAWN_RADIUS * SPAWN_RADIUS;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSpawn(PlayerSpawnLocationEvent event) {
-        event.setSpawnLocation(spawn(event.getSpawnLocation().getWorld()));
+        event.setSpawnLocation(spawn());
         event.getPlayer().setGameMode(GameMode.SURVIVAL);
     }
 
     // teleporting in PlayerDeathEvent is undone by the respawn: set the location here instead
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRespawn(PlayerRespawnEvent event) {
-        event.setRespawnLocation(spawn(event.getPlayer().getWorld()));
+        event.setRespawnLocation(spawn());
     }
 
     @EventHandler
