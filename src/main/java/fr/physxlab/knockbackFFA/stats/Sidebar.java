@@ -1,6 +1,7 @@
 package fr.physxlab.knockbackFFA.stats;
 
 import fr.physxlab.knockbackFFA.KnockbackFFA;
+import fr.physxlab.knockbackFFA.listeners.KillStreakListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -47,6 +48,7 @@ public final class Sidebar {
                 "§7Kills: §a" + stats.kills,
                 "§7Morts: §c" + stats.deaths,
                 "§7K/D: §e" + String.format("%.2f", stats.kd()),
+                "§7Killstreak: §f" + KillStreakListener.getKillStreak(player),
                 "§r§r",
         };
         for (int i = 0; i < lines.length; i++) obj.getScore(lines[i]).setScore(lines.length - i);
