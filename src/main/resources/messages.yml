@@ -8,7 +8,9 @@ death:
   void: "&c&lMORT &f{player} &7est mort dans le vide"
   killed: "&c&lMORT &f{player} &7a été tué par &f{killer}"
 
-killstreak: "&4&lKILLSTREAK &r{player}&7 a atteint un killstreak de &4&l{streak}"
+killstreak:
+  killStreak: "&4&lKILLSTREAK &r{player}&7 a atteint un killstreak de &4&l{streak}"
+  reset: "&4&lKILLSTREAK &7Vous etes mort, votre killstreak a été réinitialisé."
 
 level:
   up: "&6&lLEVEL UP &f{player} &7passe niveau {tag}"

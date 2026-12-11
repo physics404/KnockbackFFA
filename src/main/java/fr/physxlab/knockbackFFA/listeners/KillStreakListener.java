@@ -26,7 +26,7 @@ public class KillStreakListener implements Listener {
 
             for (int step : killStreakStep) {
                 if (streak == step) {
-                    Bukkit.broadcastMessage(Messages.get("killstreak", "player", killer.getName(), "streak", streak));
+                    Bukkit.broadcastMessage(Messages.get("killstreak.killStreak", "player", killer.getName(), "streak", streak));
                 }
             }
         }
@@ -41,5 +41,6 @@ public class KillStreakListener implements Listener {
         Player player = e.getEntity();
         UUID id = player.getUniqueId();
         inKillStreak.remove(id);
+        player.sendMessage(Messages.get("killstreak.reset", "player", player.getName()));
     }
 }
