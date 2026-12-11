@@ -24,7 +24,9 @@ public final class Sidebar {
             }
             // Bukkit API is main-thread only
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (player.isOnline()) show(player, stats);
+                if (!player.isOnline()) return;
+                fr.physxlab.knockbackFFA.level.Level.update(player, stats);
+                show(player, stats);
             });
         });
     }
@@ -45,6 +47,7 @@ public final class Sidebar {
         // each line must be unique: the empty ones differ by their invisible §r count
         String[] lines = {
                 "§r",
+                "§7Niveau: " + fr.physxlab.knockbackFFA.level.Level.tag(stats),
                 "§7Kills: §a" + stats.kills,
                 "§7Morts: §c" + stats.deaths,
                 "§7K/D: §e" + String.format("%.2f", stats.kd()),

@@ -1,6 +1,8 @@
 package fr.physxlab.knockbackFFA;
 
+import fr.physxlab.knockbackFFA.commands.PrestigeCommand;
 import fr.physxlab.knockbackFFA.kits.Kit;
+import fr.physxlab.knockbackFFA.level.LevelListeners;
 import fr.physxlab.knockbackFFA.listeners.BlockListener;
 import fr.physxlab.knockbackFFA.listeners.KillStreakListener;
 import fr.physxlab.knockbackFFA.listeners.PlayerInteractListener;
@@ -36,6 +38,8 @@ public final class KnockbackFFA extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Kit(), this);
         getServer().getPluginManager().registerEvents(blocks, this);
         getServer().getPluginManager().registerEvents(new KillStreakListener(), this);
+        getServer().getPluginManager().registerEvents(new LevelListeners(), this);
+        getCommand("prestige").setExecutor(new PrestigeCommand(this, stats));
 
         ConfigurationSection lb = getConfig().getConfigurationSection("leaderboard");
         World world = getServer().getWorld(lb.getString("world"));
