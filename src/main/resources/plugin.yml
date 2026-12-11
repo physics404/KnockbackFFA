@@ -6,6 +6,8 @@ load: POSTWORLD
 depend: [HolographicDisplays]
 
 commands:
+  prestige:
+    description: Reset your level to 1 at max level and gain a prestige
   setleaderboard:
     description: Place the leaderboard hologram at your position
     permission: knockbackffa.admin

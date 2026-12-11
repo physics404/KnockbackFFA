@@ -1,6 +1,7 @@
 package fr.physxlab.knockbackFFA.stats;
 
 import fr.physxlab.knockbackFFA.KnockbackFFA;
+import fr.physxlab.knockbackFFA.listeners.KillStreakListener;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -23,7 +24,9 @@ public final class Sidebar {
             }
             // Bukkit API is main-thread only
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (player.isOnline()) show(player, stats);
+                if (!player.isOnline()) return;
+                fr.physxlab.knockbackFFA.level.Level.update(player, stats);
+                show(player, stats);
             });
         });
     }
@@ -44,9 +47,11 @@ public final class Sidebar {
         // each line must be unique: the empty ones differ by their invisible §r count
         String[] lines = {
                 "§r",
+                "§7Niveau: " + fr.physxlab.knockbackFFA.level.Level.tag(stats),
                 "§7Kills: §a" + stats.kills,
                 "§7Morts: §c" + stats.deaths,
                 "§7K/D: §e" + String.format("%.2f", stats.kd()),
+                "§7Killstreak: §f" + KillStreakListener.getKillStreak(player),
                 "§r§r",
         };
         for (int i = 0; i < lines.length; i++) obj.getScore(lines[i]).setScore(lines.length - i);
