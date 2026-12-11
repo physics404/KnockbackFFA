@@ -1,9 +1,9 @@
 package fr.physxlab.knockbackFFA.level;
 
+import fr.physxlab.knockbackFFA.config.Messages;
 import fr.physxlab.knockbackFFA.stats.StatsDatabase.PlayerStats;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,7 +25,8 @@ public final class Level {
 
     /** e.g. "[P2 ★45]", prestige hidden while 0. */
     public static String tag(PlayerStats s) {
-        return "§7[" + (s.prestige > 0 ? "§dP" + s.prestige + " " : "") + "§e★" + of(s) + "§7]";
+        String prestige = s.prestige > 0 ? Messages.get("level.tag-prestige", "prestige", s.prestige) : "";
+        return Messages.get("level.tag", "prestige", prestige, "level", of(s));
     }
 
     public static String tag(Player player) {
@@ -37,7 +38,7 @@ public final class Level {
     public static void update(Player player, PlayerStats stats) {
         PlayerStats old = cache.put(player.getUniqueId(), stats);
         if (old != null && old.prestige == stats.prestige && of(stats) > of(old)) {
-            Bukkit.broadcastMessage("§6§lLEVEL UP §f" + player.getName() + " §7passe niveau " + tag(stats));
+            Bukkit.broadcastMessage(Messages.get("level.up", "player", player.getName(), "tag", tag(stats)));
         }
     }
 

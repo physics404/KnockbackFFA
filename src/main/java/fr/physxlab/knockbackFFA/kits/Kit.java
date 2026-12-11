@@ -1,7 +1,7 @@
 package fr.physxlab.knockbackFFA.kits;
 
+import fr.physxlab.knockbackFFA.config.Messages;
 import fr.physxlab.knockbackFFA.listeners.BlockListener;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -21,8 +21,8 @@ public final class Kit implements Listener {
         PlayerInventory inv = player.getInventory();
         inv.clear();
         inv.setArmorContents(null);
-        inv.setItem(0, item(Material.STICK, "Knockback Stick", Enchantment.KNOCKBACK, 2));
-        ItemStack bow = item(Material.BOW, "Arc", Enchantment.ARROW_KNOCKBACK, 2);
+        inv.setItem(0, item(Material.STICK, Messages.get("kit.stick"), Enchantment.KNOCKBACK, 2));
+        ItemStack bow = item(Material.BOW, Messages.get("kit.bow"), Enchantment.ARROW_KNOCKBACK, 2);
         bow.addEnchantment(Enchantment.ARROW_INFINITE, 1);
         inv.setItem(1, bow);
         inv.setItem(2, new ItemStack(BlockListener.BLOCK, 64));
@@ -33,7 +33,7 @@ public final class Kit implements Listener {
     private static ItemStack item(Material type, String name, Enchantment ench, int level) {
         ItemStack item = new ItemStack(type);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(ChatColor.GOLD + name);
+        meta.setDisplayName(name);
         meta.spigot().setUnbreakable(true);
         item.setItemMeta(meta);
         // unsafe: Knockback II is not a vanilla enchant for sticks

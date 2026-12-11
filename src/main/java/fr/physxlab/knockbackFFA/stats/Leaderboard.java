@@ -1,5 +1,6 @@
 package fr.physxlab.knockbackFFA.stats;
 
+import fr.physxlab.knockbackFFA.config.Messages;
 import me.filoghost.holographicdisplays.api.HolographicDisplaysAPI;
 import me.filoghost.holographicdisplays.api.hologram.Hologram;
 import org.bukkit.Bukkit;
@@ -45,10 +46,11 @@ public final class Leaderboard {
 
     private void render(List<StatsDatabase.PlayerStats> players) {
         hologram.getLines().clear();
-        hologram.getLines().appendText("§6§lClassement KnockbackFFA");
+        hologram.getLines().appendText(Messages.get("leaderboard.title"));
         for (int i = 0; i < players.size(); i++) {
             StatsDatabase.PlayerStats p = players.get(i);
-            hologram.getLines().appendText(String.format("§e#%d §f%s §7- §a%d kills §7(K/D §e%.2f§7)", i + 1, p.name, p.kills, p.kd()));
+            hologram.getLines().appendText(Messages.get("leaderboard.line",
+                    "rank", i + 1, "player", p.name, "kills", p.kills, "kd", String.format("%.2f", p.kd())));
         }
     }
 }
