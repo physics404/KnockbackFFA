@@ -1,5 +1,6 @@
 package fr.physxlab.knockbackFFA.listeners;
 
+import fr.physxlab.knockbackFFA.config.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -25,8 +26,7 @@ public class KillStreakListener implements Listener {
 
             for (int step : killStreakStep) {
                 if (streak == step) {
-                    Bukkit.broadcastMessage("§4§lKILLSTREAK §r" + killer.getName()
-                            + "§7 a atteint un killstreak de §4§l" + streak);
+                    Bukkit.broadcastMessage(Messages.get("killstreak.killStreak", "player", killer.getName(), "streak", streak));
                 }
             }
         }
@@ -34,5 +34,15 @@ public class KillStreakListener implements Listener {
 
     public static int getKillStreak(Player player) {
         return inKillStreak.getOrDefault(player.getUniqueId(), 0);
+    }
+    
+    @EventHandler 
+    public void onPlayerDeath(PlayerDeathEvent e) {
+        Player player = e.getEntity();
+        UUID id = player.getUniqueId();
+        inKillStreak.remove(id);
+        if (getKillStreak(player) > 0) {
+            player.sendMessage(Messages.get("killstreak.reset"));
+        }
     }
 }

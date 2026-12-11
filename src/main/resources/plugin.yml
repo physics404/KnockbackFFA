@@ -11,6 +11,8 @@ commands:
   setleaderboard:
     description: Place the leaderboard hologram at your position
     permission: knockbackffa.admin
+  kit:
+    description: Open the kit menu
 permissions:
   knockbackffa.admin:
     default: op

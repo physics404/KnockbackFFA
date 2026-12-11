@@ -1,5 +1,6 @@
 package fr.physxlab.knockbackFFA.commands;
 
+import fr.physxlab.knockbackFFA.config.Messages;
 import fr.physxlab.knockbackFFA.level.Level;
 import fr.physxlab.knockbackFFA.stats.Sidebar;
 import fr.physxlab.knockbackFFA.stats.StatsDatabase;
@@ -31,14 +32,14 @@ public final class PrestigeCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage("Commande réservée aux joueurs.");
+            sender.sendMessage(Messages.get("players-only"));
             return true;
         }
         Player player = (Player) sender;
         if (!pending.add(player.getUniqueId())) return true;
         db.getStats(player.getUniqueId()).thenCompose(stats -> {
             if (Level.of(stats) < Level.MAX) {
-                player.sendMessage("§cIl faut être niveau " + Level.MAX + " pour prestige (tu es niveau " + Level.of(stats) + ").");
+                player.sendMessage(Messages.get("prestige.too-low", "max", Level.MAX, "level", Level.of(stats)));
                 return CompletableFuture.completedFuture(false);
             }
             return db.prestige(player, stats.kills).thenApply(r -> true);
@@ -46,10 +47,10 @@ public final class PrestigeCommand implements CommandExecutor {
             pending.remove(player.getUniqueId());
             if (err != null) {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "Prestige failed for " + player.getName(), err);
-                player.sendMessage("§cErreur pendant le prestige, réessaie.");
+                player.sendMessage(Messages.get("prestige.error"));
             } else if (done) {
                 Bukkit.getScheduler().runTask(plugin, () ->
-                        Bukkit.broadcastMessage("§d§lPRESTIGE §f" + player.getName() + " §7vient de prestige !"));
+                        Bukkit.broadcastMessage(Messages.get("prestige.broadcast", "player", player.getName())));
                 Sidebar.refresh(db, player);
             }
         });

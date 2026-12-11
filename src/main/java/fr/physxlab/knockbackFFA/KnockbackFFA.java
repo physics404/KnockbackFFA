@@ -1,14 +1,16 @@
 package fr.physxlab.knockbackFFA;
 
+import fr.physxlab.knockbackFFA.commands.KitMenuCommand;
 import fr.physxlab.knockbackFFA.commands.PrestigeCommand;
+import fr.physxlab.knockbackFFA.config.Messages;
 import fr.physxlab.knockbackFFA.kits.Kit;
+import fr.physxlab.knockbackFFA.kits.KitMenu;
 import fr.physxlab.knockbackFFA.level.LevelListeners;
 import fr.physxlab.knockbackFFA.listeners.BlockListener;
 import fr.physxlab.knockbackFFA.listeners.KillStreakListener;
 import fr.physxlab.knockbackFFA.listeners.PlayerInteractListener;
 import fr.physxlab.knockbackFFA.stats.Leaderboard;
 import fr.physxlab.knockbackFFA.stats.StatsDatabase;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -26,6 +28,7 @@ public final class KnockbackFFA extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        Messages.load(this);
         try {
             stats = new StatsDatabase(getConfig().getConfigurationSection("clickhouse"));
         } catch (Exception e) {
@@ -36,10 +39,12 @@ public final class KnockbackFFA extends JavaPlugin {
         // after the try: the listener needs a connected stats instance
         getServer().getPluginManager().registerEvents(new PlayerInteractListener(this, stats), this);
         getServer().getPluginManager().registerEvents(new Kit(), this);
+        getServer().getPluginManager().registerEvents(new KitMenu(this), this);
         getServer().getPluginManager().registerEvents(blocks, this);
         getServer().getPluginManager().registerEvents(new KillStreakListener(), this);
         getServer().getPluginManager().registerEvents(new LevelListeners(), this);
         getCommand("prestige").setExecutor(new PrestigeCommand(this, stats));
+        getCommand("kit").setExecutor(new KitMenuCommand());
 
         ConfigurationSection lb = getConfig().getConfigurationSection("leaderboard");
         World world = getServer().getWorld(lb.getString("world"));
@@ -49,7 +54,7 @@ public final class KnockbackFFA extends JavaPlugin {
 
         getCommand("setleaderboard").setExecutor((sender, command, label, args) -> {
             if (!(sender instanceof Player)) {
-                sender.sendMessage("Commande réservée aux joueurs.");
+                sender.sendMessage(Messages.get("players-only"));
                 return true;
             }
             // top line 3 blocks above the feet so the 11 lines end near the ground
@@ -60,7 +65,7 @@ public final class KnockbackFFA extends JavaPlugin {
             lb.set("y", at.getY());
             lb.set("z", at.getZ());
             saveConfig();
-            sender.sendMessage(ChatColor.GREEN + "Classement déplacé ici.");
+            sender.sendMessage(Messages.get("leaderboard.moved"));
             return true;
         });
     }
