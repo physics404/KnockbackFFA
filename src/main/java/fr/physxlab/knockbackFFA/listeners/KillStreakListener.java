@@ -41,6 +41,8 @@ public class KillStreakListener implements Listener {
         Player player = e.getEntity();
         UUID id = player.getUniqueId();
         inKillStreak.remove(id);
-        player.sendMessage(Messages.get("killstreak.reset", "player", player.getName()));
+        if (getKillStreak(player) > 0) {
+            player.sendMessage(Messages.get("killstreak.reset"));
+        }
     }
 }
