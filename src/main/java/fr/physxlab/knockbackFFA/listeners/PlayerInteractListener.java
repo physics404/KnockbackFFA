@@ -21,13 +21,10 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.spigotmc.event.player.PlayerSpawnLocationEvent;
 
 public class PlayerInteractListener implements Listener {
 
-    private static final Logger log = LoggerFactory.getLogger(PlayerInteractListener.class);
     private static KnockbackFFA plugin;
     private static double SPAWN_RADIUS;
 
