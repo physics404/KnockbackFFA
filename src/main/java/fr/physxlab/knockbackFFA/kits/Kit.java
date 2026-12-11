@@ -25,12 +25,12 @@ public final class Kit implements Listener {
         inv.clear();
         inv.setArmorContents(null);
         FileConfiguration config = JavaPlugin.getPlugin(KnockbackFFA.class).getConfig();
-        inv.setItem(0, item(Material.STICK, Messages.get("kit.stick"), Enchantment.KNOCKBACK, config.getInt("kit.stick.knockback", 2)));
+        inv.setItem(KitMenu.slot(player, Material.STICK, 0), item(Material.STICK, Messages.get("kit.stick"), Enchantment.KNOCKBACK, config.getInt("kit.stick.knockback", 2)));
         ItemStack bow = item(Material.BOW, Messages.get("kit.bow"), Enchantment.ARROW_KNOCKBACK, config.getInt("kit.bow.knockback", 2));
         bow.addEnchantment(Enchantment.ARROW_INFINITE, 1);
-        inv.setItem(1, bow);
-        inv.setItem(2, new ItemStack(BlockListener.BLOCK, 64));
-        inv.setItem(8, new ItemStack(Material.ARROW));
+        inv.setItem(KitMenu.slot(player, Material.BOW, 1), bow);
+        inv.setItem(KitMenu.slot(player, BlockListener.BLOCK, 2), new ItemStack(BlockListener.BLOCK, 64));
+        inv.setItem(KitMenu.slot(player, Material.ARROW, 8), new ItemStack(Material.ARROW));
         player.updateInventory();
     }
 

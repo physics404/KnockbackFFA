@@ -17,7 +17,9 @@ public final class Messages {
 
     /** e.g. get("death.void", "player", name) replaces {player}. */
     public static String get(String key, Object... placeholders) {
-        return format(file.get().getString(key, key), placeholders);
+        // getString(key, def) ignore les defaults du jar : on passe par getString(key)
+        String text = file.get().getString(key);
+        return format(text != null ? text : key, placeholders);
     }
 
     public static List<String> list(String key, Object... placeholders) {

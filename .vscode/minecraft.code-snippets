@@ -1,0 +1,597 @@
+{
+	// Snippets pour plugins Bukkit/Spigot/Paper 1.8.8 (Java 8 : pas de var, pas de switch expressions).
+	// Tous les préfixes commencent par "mc" : tapez "mc" puis Ctrl+Espace pour les lister.
+
+	// ───────────── Classes ─────────────
+
+	"Classe principale JavaPlugin": {
+		"scope": "java",
+		"prefix": "mcplugin",
+		"body": [
+			"package ${TM_DIRECTORY/(?:.*src\\/main\\/java\\/)?([^\\/]+)(\\/)?/$1${2:+.}/g};",
+			"",
+			"import org.bukkit.plugin.java.JavaPlugin;",
+			"",
+			"public final class ${TM_FILENAME_BASE} extends JavaPlugin {",
+			"",
+			"\t@Override",
+			"\tpublic void onEnable() {",
+			"\t\tsaveDefaultConfig();",
+			"\t\t$0",
+			"\t}",
+			"",
+			"\t@Override",
+			"\tpublic void onDisable() {",
+			"\t}",
+			"}"
+		],
+		"description": "Classe principale d'un plugin"
+	},
+
+	"Classe Listener": {
+		"scope": "java",
+		"prefix": "mclistener",
+		"body": [
+			"package ${TM_DIRECTORY/(?:.*src\\/main\\/java\\/)?([^\\/]+)(\\/)?/$1${2:+.}/g};",
+			"",
+			"import org.bukkit.event.EventHandler;",
+			"import org.bukkit.event.Listener;",
+			"import org.bukkit.event.${1:player}.${2:PlayerJoinEvent};",
+			"",
+			"public final class ${TM_FILENAME_BASE} implements Listener {",
+			"",
+			"\t@EventHandler",
+			"\tpublic void on${2/(.*)Event$/$1/}($2 event) {",
+			"\t\t$0",
+			"\t}",
+			"}"
+		],
+		"description": "Classe implémentant Listener avec un premier @EventHandler"
+	},
+
+	"Classe CommandExecutor + TabCompleter": {
+		"scope": "java",
+		"prefix": "mccommand",
+		"body": [
+			"package ${TM_DIRECTORY/(?:.*src\\/main\\/java\\/)?([^\\/]+)(\\/)?/$1${2:+.}/g};",
+			"",
+			"import org.bukkit.command.Command;",
+			"import org.bukkit.command.CommandSender;",
+			"import org.bukkit.command.TabExecutor;",
+			"import org.bukkit.entity.Player;",
+			"",
+			"import java.util.ArrayList;",
+			"import java.util.Collections;",
+			"import java.util.List;",
+			"",
+			"public final class ${TM_FILENAME_BASE} implements TabExecutor {",
+			"",
+			"\t@Override",
+			"\tpublic boolean onCommand(CommandSender sender, Command command, String label, String[] args) {",
+			"\t\tif (!(sender instanceof Player)) {",
+			"\t\t\tsender.sendMessage(\"${1:Commande réservée aux joueurs.}\");",
+			"\t\t\treturn true;",
+			"\t\t}",
+			"\t\tPlayer player = (Player) sender;",
+			"\t\t$0",
+			"\t\treturn true;",
+			"\t}",
+			"",
+			"\t@Override",
+			"\tpublic List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {",
+			"\t\tif (args.length == 1) {",
+			"\t\t\tList<String> out = new ArrayList<>();",
+			"\t\t\tfor (String s : new String[]{${2:\"help\"}}) {",
+			"\t\t\t\tif (s.startsWith(args[0].toLowerCase())) out.add(s);",
+			"\t\t\t}",
+			"\t\t\treturn out;",
+			"\t\t}",
+			"\t\treturn Collections.emptyList();",
+			"\t}",
+			"}"
+		],
+		"description": "Commande avec complétion (TabExecutor)"
+	},
+
+	"Classe BukkitRunnable": {
+		"scope": "java",
+		"prefix": "mcrunnableclass",
+		"body": [
+			"package ${TM_DIRECTORY/(?:.*src\\/main\\/java\\/)?([^\\/]+)(\\/)?/$1${2:+.}/g};",
+			"",
+			"import org.bukkit.scheduler.BukkitRunnable;",
+			"",
+			"public final class ${TM_FILENAME_BASE} extends BukkitRunnable {",
+			"",
+			"\t@Override",
+			"\tpublic void run() {",
+			"\t\t$0",
+			"\t}",
+			"}"
+		],
+		"description": "Tâche planifiable réutilisable"
+	},
+
+	// ───────────── Événements & enregistrement ─────────────
+
+	"@EventHandler": {
+		"scope": "java",
+		"prefix": "mcevent",
+		"body": [
+			"@EventHandler${1:(priority = EventPriority.${2|NORMAL,LOWEST,LOW,HIGH,HIGHEST,MONITOR|}, ignoreCancelled = true)}",
+			"public void on${3:PlayerJoin}(${3}Event event) {",
+			"\t$0",
+			"}"
+		],
+		"description": "Méthode @EventHandler"
+	},
+
+	"Enregistrer un listener": {
+		"scope": "java",
+		"prefix": "mcreglistener",
+		"body": "getServer().getPluginManager().registerEvents(new ${1:MyListener}($2), this);$0",
+		"description": "registerEvents dans onEnable"
+	},
+
+	"Enregistrer une commande": {
+		"scope": "java",
+		"prefix": "mcregcommand",
+		"body": [
+			"${1:MyCommand} ${2:cmd} = new $1($3);",
+			"getCommand(\"${4:name}\").setExecutor($2);",
+			"getCommand(\"$4\").setTabCompleter($2);$0"
+		],
+		"description": "setExecutor + setTabCompleter (ne pas oublier plugin.yml)"
+	},
+
+	"Appeler un événement custom": {
+		"scope": "java",
+		"prefix": "mccallevent",
+		"body": [
+			"${1:MyEvent} ${2:event} = new $1($3);",
+			"Bukkit.getPluginManager().callEvent($2);",
+			"if (!$2.isCancelled()) {",
+			"\t$0",
+			"}"
+		],
+		"description": "Déclenche un événement et teste l'annulation"
+	},
+
+	"Classe d'événement custom": {
+		"scope": "java",
+		"prefix": "mceventclass",
+		"body": [
+			"package ${TM_DIRECTORY/(?:.*src\\/main\\/java\\/)?([^\\/]+)(\\/)?/$1${2:+.}/g};",
+			"",
+			"import org.bukkit.entity.Player;",
+			"import org.bukkit.event.Cancellable;",
+			"import org.bukkit.event.HandlerList;",
+			"import org.bukkit.event.player.PlayerEvent;",
+			"",
+			"public final class ${TM_FILENAME_BASE} extends PlayerEvent implements Cancellable {",
+			"",
+			"\tprivate static final HandlerList HANDLERS = new HandlerList();",
+			"\tprivate boolean cancelled;",
+			"",
+			"\tpublic ${TM_FILENAME_BASE}(Player player) {",
+			"\t\tsuper(player);",
+			"\t}",
+			"",
+			"\t@Override public boolean isCancelled() { return cancelled; }",
+			"\t@Override public void setCancelled(boolean cancel) { this.cancelled = cancel; }",
+			"",
+			"\t@Override public HandlerList getHandlers() { return HANDLERS; }",
+			"\tpublic static HandlerList getHandlerList() { return HANDLERS; }",
+			"}"
+		],
+		"description": "Événement custom annulable"
+	},
+
+	// ───────────── Commandes ─────────────
+
+	"Vérif joueur uniquement": {
+		"scope": "java",
+		"prefix": "mcplayeronly",
+		"body": [
+			"if (!(sender instanceof Player)) {",
+			"\tsender.sendMessage(${1:Messages.get(\"players-only\")});",
+			"\treturn true;",
+			"}",
+			"Player player = (Player) sender;$0"
+		],
+		"description": "Refuse la console, cast en Player"
+	},
+
+	"Vérif permission": {
+		"scope": "java",
+		"prefix": "mcperm",
+		"body": [
+			"if (!sender.hasPermission(\"${1:${WORKSPACE_NAME/(.*)/${1:/downcase}/}.admin}\")) {",
+			"\tsender.sendMessage(${2:ChatColor.RED + \"Permission refusée.\"});",
+			"\treturn true;",
+			"}$0"
+		],
+		"description": "Teste une permission"
+	},
+
+	"Vérif nombre d'arguments": {
+		"scope": "java",
+		"prefix": "mcargs",
+		"body": [
+			"if (args.length < ${1:1}) {",
+			"\tsender.sendMessage(ChatColor.RED + \"Usage : /\" + label + \" ${2:<joueur>}\");",
+			"\treturn true;",
+			"}$0"
+		],
+		"description": "Message d'usage si arguments manquants"
+	},
+
+	"Argument numérique": {
+		"scope": "java",
+		"prefix": "mcarg",
+		"body": [
+			"${1|int,double,long|} ${2:amount} = ${3:1}; // valeur par défaut si l'argument est absent",
+			"if (args.length > ${4:1}) {",
+			"\ttry {",
+			"\t\t$2 = ${1/(int)|(.)(.*)/${1:+Integer}${2:/upcase}$3/}.parse${1/(.)(.*)/${1:/upcase}$2/}(args[$4]);",
+			"\t} catch (NumberFormatException e) {",
+			"\t\tsender.sendMessage(ChatColor.RED + \"Nombre invalide : \" + args[$4]);",
+			"\t\treturn true;",
+			"\t}",
+			"}$0"
+		],
+		"description": "Lit et convertit un argument (int/double/long) avec valeur par défaut"
+	},
+
+	"Joueur cible depuis un argument": {
+		"scope": "java",
+		"prefix": "mctarget",
+		"body": [
+			"Player ${1:target} = Bukkit.getPlayerExact(args[${2:0}]);",
+			"if ($1 == null) {",
+			"\tsender.sendMessage(ChatColor.RED + \"Joueur introuvable : \" + args[$2]);",
+			"\treturn true;",
+			"}$0"
+		],
+		"description": "Récupère un joueur en ligne par son nom"
+	},
+
+	"Switch sous-commandes": {
+		"scope": "java",
+		"prefix": "mcsubcommand",
+		"body": [
+			"switch (args.length == 0 ? \"\" : args[0].toLowerCase()) {",
+			"\tcase \"${1:reload}\":",
+			"\t\t$0",
+			"\t\tbreak;",
+			"\tdefault:",
+			"\t\tsender.sendMessage(ChatColor.RED + \"Usage : /\" + label + \" <$1>\");",
+			"}"
+		],
+		"description": "Dispatch des sous-commandes"
+	},
+
+	// ───────────── Scheduler ─────────────
+
+	"runTask (thread principal)": {
+		"scope": "java",
+		"prefix": "mctask",
+		"body": [
+			"Bukkit.getScheduler().runTask(${1:plugin}, () -> {",
+			"\t$0",
+			"});"
+		],
+		"description": "Revenir sur le thread principal (ex. après un appel async)"
+	},
+
+	"runTaskLater": {
+		"scope": "java",
+		"prefix": "mclater",
+		"body": [
+			"Bukkit.getScheduler().runTaskLater(${1:plugin}, () -> {",
+			"\t$0",
+			"}, ${2:20L}); // en ticks, 20 = 1 s"
+		],
+		"description": "Exécute après un délai"
+	},
+
+	"runTaskTimer": {
+		"scope": "java",
+		"prefix": "mctimer",
+		"body": [
+			"Bukkit.getScheduler().runTaskTimer(${1:plugin}, () -> {",
+			"\t$0",
+			"}, ${2:0L}, ${3:20L}); // délai, période en ticks"
+		],
+		"description": "Tâche répétée"
+	},
+
+	"runTaskAsynchronously": {
+		"scope": "java",
+		"prefix": "mcasync",
+		"body": [
+			"Bukkit.getScheduler().runTaskAsynchronously(${1:plugin}, () -> {",
+			"\t// pas d'API Bukkit ici (monde, joueurs, inventaires...)",
+			"\t$0",
+			"});"
+		],
+		"description": "Travail hors thread principal (BDD, HTTP...)"
+	},
+
+	"BukkitRunnable avec compteur": {
+		"scope": "java",
+		"prefix": "mccountdown",
+		"body": [
+			"new BukkitRunnable() {",
+			"\tint ${1:seconds} = ${2:5};",
+			"",
+			"\t@Override",
+			"\tpublic void run() {",
+			"\t\tif ($1 <= 0) {",
+			"\t\t\t$0",
+			"\t\t\tcancel();",
+			"\t\t\treturn;",
+			"\t\t}",
+			"\t\tBukkit.broadcastMessage(ChatColor.YELLOW + \"\" + $1 + \"...\");",
+			"\t\t$1--;",
+			"\t}",
+			"}.runTaskTimer(${3:plugin}, 0L, 20L);"
+		],
+		"description": "Compte à rebours annulable"
+	},
+
+	// ───────────── Joueurs & messages ─────────────
+
+	"Couleurs &": {
+		"scope": "java",
+		"prefix": "mccolor",
+		"body": "ChatColor.translateAlternateColorCodes('&', ${1:\"&a$2\"})$0",
+		"description": "Traduit les codes couleur &"
+	},
+
+	"Message config (Messages.get)": {
+		"scope": "java",
+		"prefix": "mcmsg",
+		"body": "${1:player}.sendMessage(Messages.get(\"${2:key}\"${3:, \"${4:player}\", ${5:player.getName()}}));$0",
+		"description": "Message depuis messages.yml avec placeholders {name}"
+	},
+
+	"Broadcast": {
+		"scope": "java",
+		"prefix": "mcbroadcast",
+		"body": "Bukkit.broadcastMessage(${1:ChatColor.GOLD + \"$2\"});$0",
+		"description": "Message à tout le serveur"
+	},
+
+	"Boucle joueurs en ligne": {
+		"scope": "java",
+		"prefix": "mcforplayers",
+		"body": [
+			"for (Player ${1:online} : Bukkit.getOnlinePlayers()) {",
+			"\t$0",
+			"}"
+		],
+		"description": "Itère sur les joueurs connectés"
+	},
+
+	"Title (1.8.8)": {
+		"scope": "java",
+		"prefix": "mctitle",
+		"body": "${1:player}.sendTitle(${2:ChatColor.GOLD + \"Titre\"}, ${3:ChatColor.GRAY + \"Sous-titre\"});$0",
+		"description": "Titre + sous-titre (API dépréciée mais présente en 1.8.8)"
+	},
+
+	"Son": {
+		"scope": "java",
+		"prefix": "mcsound",
+		"body": "${1:player}.playSound(${1}.getLocation(), Sound.${2|ORB_PICKUP,LEVEL_UP,NOTE_PLING,CLICK,VILLAGER_NO,ENDERMAN_TELEPORT,ANVIL_LAND|}, ${3:1f}, ${4:1f});$0",
+		"description": "Joue un son (noms d'enum 1.8)"
+	},
+
+	"Effet de potion": {
+		"scope": "java",
+		"prefix": "mcpotion",
+		"body": "${1:player}.addPotionEffect(new PotionEffect(PotionEffectType.${2|SPEED,JUMP,INVISIBILITY,REGENERATION,DAMAGE_RESISTANCE,BLINDNESS|}, ${3:20 * 10}, ${4:0}), true);$0",
+		"description": "Applique un effet (durée en ticks, amplificateur 0 = niveau I)"
+	},
+
+	"Reset joueur": {
+		"scope": "java",
+		"prefix": "mcreset",
+		"body": [
+			"${1:player}.getInventory().clear();",
+			"$1.getInventory().setArmorContents(null);",
+			"$1.setHealth($1.getMaxHealth());",
+			"$1.setFoodLevel(20);",
+			"$1.setFireTicks(0);",
+			"$1.setFallDistance(0);",
+			"for (PotionEffect effect : $1.getActivePotionEffects()) $1.removePotionEffect(effect.getType());",
+			"$1.setGameMode(GameMode.${2|SURVIVAL,ADVENTURE|});$0"
+		],
+		"description": "Remet un joueur à zéro (inventaire, vie, effets)"
+	},
+
+	"Cooldown": {
+		"scope": "java",
+		"prefix": "mccooldown",
+		"body": [
+			"private final Map<UUID, Long> ${1:cooldowns} = new HashMap<>();",
+			"",
+			"/** true si le joueur peut agir ; démarre alors le cooldown. */",
+			"private boolean tryUse(Player player, long millis) {",
+			"\tlong now = System.currentTimeMillis();",
+			"\tLong until = $1.get(player.getUniqueId());",
+			"\tif (until != null && until > now) return false;",
+			"\t$1.put(player.getUniqueId(), now + millis);",
+			"\treturn true;",
+			"}$0"
+		],
+		"description": "Map de cooldown par UUID (pensez à remove au PlayerQuitEvent)"
+	},
+
+	// ───────────── Items & inventaires ─────────────
+
+	"ItemStack avec meta": {
+		"scope": "java",
+		"prefix": "mcitem",
+		"body": [
+			"ItemStack ${1:item} = new ItemStack(Material.${2:STICK}, ${3:1});",
+			"ItemMeta ${4:meta} = $1.getItemMeta();",
+			"$4.setDisplayName(${5:ChatColor.GOLD + \"Nom\"});",
+			"$4.setLore(Arrays.asList(${6:ChatColor.GRAY + \"Description\"}));",
+			"$1.setItemMeta($4);$0"
+		],
+		"description": "Crée un item nommé avec lore"
+	},
+
+	"Enchantement + cacher flags": {
+		"scope": "java",
+		"prefix": "mcenchant",
+		"body": [
+			"${1:meta}.addEnchant(Enchantment.${2|KNOCKBACK,DAMAGE_ALL,ARROW_KNOCKBACK,ARROW_INFINITE,DURABILITY|}, ${3:1}, true);",
+			"$1.addItemFlags(ItemFlag.HIDE_ENCHANTS);$0"
+		],
+		"description": "Enchante une ItemMeta (niveau au-delà du max autorisé)"
+	},
+
+	"Item incassable (1.8)": {
+		"scope": "java",
+		"prefix": "mcunbreakable",
+		"body": [
+			"${1:meta}.spigot().setUnbreakable(true);",
+			"$1.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);$0"
+		],
+		"description": "Incassable via spigot() en 1.8"
+	},
+
+	"Inventaire GUI": {
+		"scope": "java",
+		"prefix": "mcgui",
+		"body": [
+			"Inventory ${1:gui} = Bukkit.createInventory(null, ${2:27}, ${3:ChatColor.DARK_GRAY + \"Menu\"});",
+			"$1.setItem(${4:13}, ${5:item});",
+			"${6:player}.openInventory($1);$0"
+		],
+		"description": "Crée et ouvre un menu (taille multiple de 9)"
+	},
+
+	"Clic dans un GUI": {
+		"scope": "java",
+		"prefix": "mcguiclick",
+		"body": [
+			"@EventHandler",
+			"public void onInventoryClick(InventoryClickEvent event) {",
+			"\tif (!event.getInventory().getTitle().equals(${1:MENU_TITLE})) return;",
+			"\tevent.setCancelled(true);",
+			"\tif (!(event.getWhoClicked() instanceof Player) || event.getCurrentItem() == null) return;",
+			"\tPlayer player = (Player) event.getWhoClicked();",
+			"\tswitch (event.getRawSlot()) {",
+			"\t\tcase ${2:13}:",
+			"\t\t\t$0",
+			"\t\t\tbreak;",
+			"\t}",
+			"}"
+		],
+		"description": "Gestion des clics (getTitle() existe en 1.8)"
+	},
+
+	// ───────────── Config & monde ─────────────
+
+	"Lire la config": {
+		"scope": "java",
+		"prefix": "mcconfig",
+		"body": "${1|String,int,double,boolean|} ${2:value} = getConfig().get${1/(.)(.*)/${1:/upcase}$2/}(\"${3:path}\"${4:, ${5:default}});$0",
+		"description": "getConfig().getXxx(path, défaut)"
+	},
+
+	"Location depuis la config": {
+		"scope": "java",
+		"prefix": "mcconfigloc",
+		"body": [
+			"ConfigurationSection ${1:sec} = getConfig().getConfigurationSection(\"${2:spawn}\");",
+			"Location ${3:location} = new Location(",
+			"\t\tBukkit.getWorld($1.getString(\"world\")),",
+			"\t\t$1.getDouble(\"x\"), $1.getDouble(\"y\"), $1.getDouble(\"z\"),",
+			"\t\t(float) $1.getDouble(\"yaw\"), (float) $1.getDouble(\"pitch\"));$0"
+		],
+		"description": "Construit une Location depuis une section world/x/y/z/yaw/pitch"
+	},
+
+	"Sauver une Location en config": {
+		"scope": "java",
+		"prefix": "mcsaveloc",
+		"body": [
+			"ConfigurationSection ${1:sec} = getConfig().createSection(\"${2:spawn}\");",
+			"$1.set(\"world\", ${3:loc}.getWorld().getName());",
+			"$1.set(\"x\", $3.getX());",
+			"$1.set(\"y\", $3.getY());",
+			"$1.set(\"z\", $3.getZ());",
+			"$1.set(\"yaw\", $3.getYaw());",
+			"$1.set(\"pitch\", $3.getPitch());",
+			"saveConfig();$0"
+		],
+		"description": "Écrit une Location dans config.yml"
+	},
+
+	"Logger": {
+		"scope": "java",
+		"prefix": "mclog",
+		"body": "${1:plugin}.getLogger().${2|info,warning,severe|}(\"$3\");$0",
+		"description": "Log via le logger du plugin"
+	},
+
+	"Logger avec exception": {
+		"scope": "java",
+		"prefix": "mclogerr",
+		"body": "${1:plugin}.getLogger().log(java.util.logging.Level.${2|WARNING,SEVERE|}, \"$3\", ${4:e});$0",
+		"description": "Log d'une exception avec stacktrace"
+	},
+
+	// ───────────── plugin.yml ─────────────
+
+	"plugin.yml complet": {
+		"scope": "yaml",
+		"prefix": "mcpluginyml",
+		"body": [
+			"name: ${1:${WORKSPACE_NAME}}",
+			"version: '\\${version}'",
+			"main: ${2:fr.physxlab.${WORKSPACE_NAME/(.*)/${1:/downcase}/}}.${3:$1}",
+			"author: ${4:physx}",
+			"${5:depend: []}",
+			"",
+			"commands:",
+			"  ${6:name}:",
+			"    description: ${7:Description}",
+			"    usage: /<command>",
+			"",
+			"permissions:",
+			"  ${8:${1/(.*)/${1:/downcase}/}.admin}:",
+			"    default: op$0"
+		],
+		"description": "Squelette de plugin.yml"
+	},
+
+	"plugin.yml commande": {
+		"scope": "yaml",
+		"prefix": "mcymlcommand",
+		"body": [
+			"${1:name}:",
+			"  description: ${2:Description}",
+			"  usage: /<command> ${3}",
+			"  ${4:permission: ${5:plugin.$1}}",
+			"  ${6:aliases: [${7}]}$0"
+		],
+		"description": "Entrée de commande dans plugin.yml"
+	},
+
+	"plugin.yml permission": {
+		"scope": "yaml",
+		"prefix": "mcymlperm",
+		"body": [
+			"${1:plugin.node}:",
+			"  description: ${2:Description}",
+			"  default: ${3|op,true,false,not op|}$0"
+		],
+		"description": "Entrée de permission dans plugin.yml"
+	}
+}

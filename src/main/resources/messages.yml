@@ -43,3 +43,6 @@ sidebar:
 kit:
   stick: "&6Knockback Stick"
   bow: "&6Arc"
+  menu-title: "&8Kit"
+  saved: "&a&lSAUVGARDÉ!"
+  not-saved: "&cKit non sauvegardé : garde les 4 objets dans le menu."
