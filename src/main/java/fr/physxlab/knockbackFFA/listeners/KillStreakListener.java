@@ -35,4 +35,11 @@ public class KillStreakListener implements Listener {
     public static int getKillStreak(Player player) {
         return inKillStreak.getOrDefault(player.getUniqueId(), 0);
     }
+    
+    @EventHandler 
+    public void onPlayerDeath(PlayerDeathEvent e) {
+        Player player = e.getEntity();
+        UUID id = player.getUniqueId();
+        inKillStreak.remove(id);
+    }
 }
