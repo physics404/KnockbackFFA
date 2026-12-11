@@ -3,6 +3,7 @@ package fr.physxlab.knockbackFFA.listeners;
 import fr.physxlab.knockbackFFA.KnockbackFFA;
 import fr.physxlab.knockbackFFA.stats.Sidebar;
 import fr.physxlab.knockbackFFA.stats.StatsDatabase;
+import fr.physxlab.knockbackFFA.config.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -65,7 +66,7 @@ public class PlayerInteractListener implements Listener {
         Sidebar.refresh(stats, event.getPlayer());
         event.getPlayer().setGameMode(GameMode.SURVIVAL);
         event.setJoinMessage(null);
-        Bukkit.broadcastMessage("§c§lJOIN " + event.getPlayer().getName() + " §7a rejoint la game");
+        Bukkit.broadcastMessage(Messages.get("join", "player", event.getPlayer().getName()));
     }
 
     @EventHandler
@@ -113,7 +114,8 @@ public class PlayerInteractListener implements Listener {
         });
         // skip the death screen; respawn() is ignored if called during the death event itself, so wait 1 tick
         Bukkit.getScheduler().runTask(JavaPlugin.getPlugin(KnockbackFFA.class), () -> event.getEntity().spigot().respawn());
-        Bukkit.broadcastMessage("§c§lMORT §f" + victim.getName()
-                + (killer == null ? " §7est mort dans le vide" : " §7a été tué par §f" + killer.getName()));
+        Bukkit.broadcastMessage(killer == null
+                ? Messages.get("death.void", "player", victim.getName())
+                : Messages.get("death.killed", "player", victim.getName(), "killer", killer.getName()));
     }
 }

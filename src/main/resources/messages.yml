@@ -1,0 +1,43 @@
+# Codes couleur avec '&' (&6 = or, &l = gras...). Les {placeholders} sont remplacés par le plugin.
+
+players-only: "Commande réservée aux joueurs."
+
+join: "&c&lJOIN &r{player} &7a rejoint la game"
+
+death:
+  void: "&c&lMORT &f{player} &7est mort dans le vide"
+  killed: "&c&lMORT &f{player} &7a été tué par &f{killer}"
+
+killstreak: "&4&lKILLSTREAK &r{player}&7 a atteint un killstreak de &4&l{streak}"
+
+level:
+  up: "&6&lLEVEL UP &f{player} &7passe niveau {tag}"
+  # {prestige} n'est affiché que si le joueur a au moins un prestige
+  tag: "&7[{prestige}&e★{level}&7]"
+  tag-prestige: "&dP{prestige} "
+
+prestige:
+  too-low: "&cIl faut être niveau {max} pour prestige (tu es niveau {level})."
+  error: "&cErreur pendant le prestige, réessaie."
+  broadcast: "&d&lPRESTIGE &f{player} &7vient de prestige !"
+
+leaderboard:
+  moved: "&aClassement déplacé ici."
+  title: "&6&lClassement KnockbackFFA"
+  line: "&e#{rank} &f{player} &7- &a{kills} kills &7(K/D &e{kd}&7)"
+
+sidebar:
+  title: "&6&lKnockbackFFA"
+  # placeholders : {level} {kills} {deaths} {kd} {killstreak}
+  lines:
+    - ""
+    - "&7Niveau: {level}"
+    - "&7Kills: &a{kills}"
+    - "&7Morts: &c{deaths}"
+    - "&7K/D: &e{kd}"
+    - "&7Killstreak: &f{killstreak}"
+    - ""
+
+kit:
+  stick: "&6Knockback Stick"
+  bow: "&6Arc"
