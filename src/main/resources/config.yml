@@ -21,3 +21,10 @@ player-spawn:
 knockback:
   punch-y: 0.5
   threshold: 1.6
+
+# enchant levels: Knockback on the stick, Punch on the bow
+kit:
+  stick:
+    knockback: 2
+  bow:
+    knockback: 2
