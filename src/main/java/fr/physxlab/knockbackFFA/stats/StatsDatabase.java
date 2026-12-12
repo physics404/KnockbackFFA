@@ -1,100 +1,145 @@
 package fr.physxlab.knockbackFFA.stats;
 
-import com.clickhouse.client.api.Client;
-import com.clickhouse.client.api.query.GenericRecord;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
+import java.io.File;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Append-only: one row per kill/death, stats are aggregated at read time (the ClickHouse way, no UPDATE).
- * Every method runs off the main thread: hop back with Bukkit.getScheduler().runTask before touching Bukkit API.
+ * One row per player in a local SQLite file. The driver is the one shipped with the 1.8.8 server:
+ * SQLite 3.7.2, so no upsert (ON CONFLICT ... DO UPDATE).
+ * Every query runs on a single thread, which owns the connection: hop back with
+ * Bukkit.getScheduler().runTask before touching Bukkit API.
  */
 public final class StatsDatabase implements AutoCloseable {
 
-    // prestige rows hold the kill count at prestige time: the level counts kills made after the last one
-    private static final String SELECT_STATS = "SELECT argMax(name, ts) AS name, sum(kills) AS kills, sum(deaths) AS deaths,"
-            + " any(p.prestige) AS prestige, any(p.prestige_kills) AS prestige_kills FROM kbffa_events"
-            + " LEFT JOIN (SELECT player, count() AS prestige, max(kills) AS prestige_kills FROM kbffa_prestige GROUP BY player) AS p"
-            + " USING (player)";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> new Thread(r, "KnockbackFFA-stats"));
+    private final Connection connection;
 
-    private final Client client;
-
-    public StatsDatabase(ConfigurationSection cfg) throws Exception {
-        client = new Client.Builder()
-                .addEndpoint(cfg.getString("url"))
-                .setDefaultDatabase(cfg.getString("database"))
-                .setUsername(cfg.getString("user"))
-                .setPassword(cfg.getString("password"))
-                .build();
-        // blocking on purpose: fail at startup if ClickHouse is unreachable
-        client.execute("CREATE TABLE IF NOT EXISTS kbffa_events ("
-                + "ts DateTime64(3) DEFAULT now64(3), player UUID, name String, kills UInt8, deaths UInt8"
-                + ") ENGINE = MergeTree ORDER BY (player, ts)").get(10, TimeUnit.SECONDS);
-        client.execute("CREATE TABLE IF NOT EXISTS kbffa_prestige ("
-                + "ts DateTime64(3) DEFAULT now64(3), player UUID, kills UInt64"
-                + ") ENGINE = MergeTree ORDER BY (player, ts)").get(10, TimeUnit.SECONDS);
+    public StatsDatabase(File file) throws ClassNotFoundException, SQLException {
+        Class.forName("org.sqlite.JDBC");
+        connection = DriverManager.getConnection("jdbc:sqlite:" + file.getPath());
+        try (Statement st = connection.createStatement()) {
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS kbffa_players ("
+                    + "uuid TEXT PRIMARY KEY, name TEXT NOT NULL,"
+                    + " kills INTEGER NOT NULL DEFAULT 0, deaths INTEGER NOT NULL DEFAULT 0,"
+                    + " prestige INTEGER NOT NULL DEFAULT 0, prestige_kills INTEGER NOT NULL DEFAULT 0)");
+        }
+        connection.setAutoCommit(false);
     }
 
     /** killer is null when the victim died alone (void without a hit). */
     public CompletableFuture<?> recordDeath(Player victim, Player killer) {
-        Map<String, Object> p = new HashMap<>();
-        p.put("v", victim.getUniqueId().toString());
-        p.put("vn", victim.getName());
-        String sql = "INSERT INTO kbffa_events (player, name, kills, deaths) SELECT {v:UUID}, {vn:String}, 0, 1";
-        if (killer != null) {
-            p.put("k", killer.getUniqueId().toString());
-            p.put("kn", killer.getName());
-            sql += " UNION ALL SELECT {k:UUID}, {kn:String}, 1, 0";
-        }
-        return client.execute(sql, p);
+        UUID victimId = victim.getUniqueId();
+        String victimName = victim.getName();
+        UUID killerId = killer == null ? null : killer.getUniqueId();
+        String killerName = killer == null ? null : killer.getName();
+        return run(() -> {
+            add(victimId, victimName, 0, 1);
+            if (killerId != null) add(killerId, killerName, 1, 0);
+            return null;
+        });
     }
 
+    private void add(UUID player, String name, int kills, int deaths) throws SQLException {
+        try (PreparedStatement st = connection.prepareStatement("INSERT OR IGNORE INTO kbffa_players (uuid, name) VALUES (?, ?)")) {
+            st.setString(1, player.toString());
+            st.setString(2, name);
+            st.executeUpdate();
+        }
+        try (PreparedStatement st = connection.prepareStatement(
+                "UPDATE kbffa_players SET name = ?, kills = kills + ?, deaths = deaths + ? WHERE uuid = ?")) {
+            st.setString(1, name);
+            st.setInt(2, kills);
+            st.setInt(3, deaths);
+            st.setString(4, player.toString());
+            st.executeUpdate();
+        }
+    }
+
+    /** All zero for a player without any kill or death yet. */
     public CompletableFuture<PlayerStats> getStats(UUID player) {
-        Map<String, Object> p = new HashMap<>();
-        p.put("p", player.toString());
-        return CompletableFuture.supplyAsync(() -> toStats(client.queryAll(
-                SELECT_STATS + " WHERE player = {p:UUID}", p).get(0)));
+        return run(() -> {
+            try (PreparedStatement st = connection.prepareStatement("SELECT * FROM kbffa_players WHERE uuid = ?")) {
+                st.setString(1, player.toString());
+                try (ResultSet r = st.executeQuery()) {
+                    return r.next() ? toStats(r) : new PlayerStats("", 0, 0, 0, 0);
+                }
+            }
+        });
     }
 
     /** kills: the player's total kills now, the level restarts from there. */
     public CompletableFuture<?> prestige(Player player, long kills) {
-        Map<String, Object> p = new HashMap<>();
-        p.put("p", player.getUniqueId().toString());
-        p.put("k", kills);
-        return client.execute("INSERT INTO kbffa_prestige (player, kills) SELECT {p:UUID}, {k:UInt64}", p);
-    }
-
-    /** General leaderboard, by kills then K/D. */
-    public CompletableFuture<List<PlayerStats>> getTop(int limit) {
-        Map<String, Object> p = new HashMap<>();
-        p.put("l", limit);
-        return CompletableFuture.supplyAsync(() -> {
-            List<PlayerStats> top = new ArrayList<>();
-            for (GenericRecord r : client.queryAll(
-                    SELECT_STATS + " GROUP BY player"
-                            + " ORDER BY kills DESC, kills / greatest(deaths, 1) DESC LIMIT {l:UInt32}", p)) {
-                top.add(toStats(r));
+        UUID id = player.getUniqueId();
+        return run(() -> {
+            try (PreparedStatement st = connection.prepareStatement(
+                    "UPDATE kbffa_players SET prestige = prestige + 1, prestige_kills = ? WHERE uuid = ?")) {
+                st.setLong(1, kills);
+                st.setString(2, id.toString());
+                return st.executeUpdate();
             }
-            return top;
         });
     }
 
-    private static PlayerStats toStats(GenericRecord r) {
+    /** General leaderboard, by kills then K/D (same kills: fewer deaths first). */
+    public CompletableFuture<List<PlayerStats>> getTop(int limit) {
+        return run(() -> {
+            try (PreparedStatement st = connection.prepareStatement(
+                    "SELECT * FROM kbffa_players ORDER BY kills DESC, deaths ASC LIMIT ?")) {
+                st.setInt(1, limit);
+                try (ResultSet r = st.executeQuery()) {
+                    List<PlayerStats> top = new ArrayList<>();
+                    while (r.next()) top.add(toStats(r));
+                    return top;
+                }
+            }
+        });
+    }
+
+    /** One transaction per call: a death and its kill are saved together or not at all. */
+    private <T> CompletableFuture<T> run(Callable<T> query) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                T result = query.call();
+                connection.commit();
+                return result;
+            } catch (Exception e) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollback) {
+                    e.addSuppressed(rollback);
+                }
+                throw new CompletionException(e);
+            }
+        }, executor);
+    }
+
+    private static PlayerStats toStats(ResultSet r) throws SQLException {
         return new PlayerStats(r.getString("name"), r.getLong("kills"), r.getLong("deaths"),
                 r.getLong("prestige"), r.getLong("prestige_kills"));
     }
 
+    /** Waits for the pending writes: the last deaths before a restart must not be lost. */
     @Override
-    public void close() {
-        client.close();
+    public void close() throws SQLException, InterruptedException {
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+        connection.close();
     }
 
     public static final class PlayerStats {

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
 
-/** Per-player sidebar showing their own stats from ClickHouse. */
+/** Per-player sidebar showing their own stats from the database. */
 public final class Sidebar {
 
     public static void refresh(StatsDatabase db, Player player) {
