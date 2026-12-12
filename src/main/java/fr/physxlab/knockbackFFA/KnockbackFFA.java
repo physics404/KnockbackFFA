@@ -18,6 +18,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.util.logging.Level;
 
 public final class KnockbackFFA extends JavaPlugin {
@@ -30,9 +31,9 @@ public final class KnockbackFFA extends JavaPlugin {
         saveDefaultConfig();
         Messages.load(this);
         try {
-            stats = new StatsDatabase(getConfig().getConfigurationSection("clickhouse"));
+            stats = new StatsDatabase(new File(getDataFolder(), "stats.db"));
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "ClickHouse unreachable, disabling plugin", e);
+            getLogger().log(Level.SEVERE, "Could not open stats.db, disabling plugin", e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -73,7 +74,12 @@ public final class KnockbackFFA extends JavaPlugin {
     @Override
     public void onDisable() {
         blocks.clear();
-        if (stats != null) stats.close();
+        if (stats == null) return;
+        try {
+            stats.close();
+        } catch (Exception e) {
+            getLogger().log(Level.WARNING, "Could not close stats.db", e);
+        }
     }
 
     @Override

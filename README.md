@@ -2,7 +2,7 @@
 
 # KnockbackFFA
 
-Plugin Knockback FFA pour PaperSpigot 1.8.8 : faites tomber les autres joueurs dans le vide avec un bâton Knockback. Les statistiques sont stockées dans ClickHouse.
+Plugin Knockback FFA pour PaperSpigot 1.8.8 : faites tomber les autres joueurs dans le vide avec un bâton Knockback. Les statistiques sont stockées dans un fichier SQLite, sans base de données à installer.
 
 ## Fonctionnalités
 
@@ -22,26 +22,20 @@ Plugin Knockback FFA pour PaperSpigot 1.8.8 : faites tomber les autres joueurs d
 ## Prérequis
 
 - Serveur PaperSpigot 1.8.8 sous Java 8
-- ClickHouse 
 - [HolographicDisplays](https://dev.bukkit.org/projects/holographic-displays) 3.x, pour l'hologramme du classement
 
 ## Installation
 
-1. Construire le plugin (voir plus bas), puis copier `build/libs/KnockbackFFA-<version>-all.jar` dans `plugins/`.
+1. Construire le plugin (voir plus bas), puis copier `build/libs/KnockbackFFA-<version>.jar` dans `plugins/`.
 2. Démarrer le serveur une fois pour générer `plugins/KnockbackFFA/config.yml` et `messages.yml`.
-3. Remplir les sections `clickhouse` et `player-spawn`, puis redémarrer. La table `kbffa_events` est créée automatiquement.
+3. Remplir la section `player-spawn`, puis redémarrer.
 4. En jeu, se placer à l'endroit voulu et taper `/setleaderboard`.
 
-Si ClickHouse est injoignable au démarrage, le plugin se désactive et affiche l'erreur dans la console.
+Les statistiques sont dans `plugins/KnockbackFFA/stats.db`, créé automatiquement. Si ce fichier ne peut pas être ouvert, le plugin se désactive et affiche l'erreur dans la console.
 
 ## Configuration
 
 ```yaml
-clickhouse:
-  url: "http://localhost:8123"
-  database: "kbffa"
-  user: "default"
-  password: "..."
 leaderboard:          # rempli par /setleaderboard
   world: "world"
   x: -885.5
@@ -85,4 +79,4 @@ Gradle 9 doit tourner sous Java 17 ou plus. Le plugin, lui, est compilé pour Ja
 JAVA_HOME=/chemin/vers/jdk-17+ gradle build
 ```
 
-Le jar à déployer est `build/libs/KnockbackFFA-<version>-all.jar` : il contient le client ClickHouse. `gradle runServer` lance un serveur 1.8.8 de test.
+Le jar à déployer est `build/libs/KnockbackFFA-<version>.jar`. `gradle runServer` lance un serveur 1.8.8 de test.

@@ -21,7 +21,7 @@ public final class PrestigeCommand implements CommandExecutor {
 
     private final Plugin plugin;
     private final StatsDatabase db;
-    // no transactions in ClickHouse: block a second /prestige until the first one is written
+    // the level check and the write are two queries: block a second /prestige until the first one is written
     private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
 
     public PrestigeCommand(Plugin plugin, StatsDatabase db) {
